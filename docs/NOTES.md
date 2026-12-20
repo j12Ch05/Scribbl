@@ -46,9 +46,19 @@ Each entry says what was decided, why, and what it costs. Newer entries replace 
 - **Definition of done includes loading, empty and error states and the decision note [N-6].**
 - **README, TODO and NOTES are regenerated from the plan [M8].**
 
-## Placeholders still to fill
+## Placeholders
 
-[AWS account creation date], [repo name], [Prisma version], [Terraform or AWS CDK], [Secrets Manager or Parameter Store path], [owner of the export], [team contact].
+[CloudFront domain] 
+[distribution id] 
+[EC2 instance id] 
+[account id]
+[AWS account creation date]
+[repo name]
+[Prisma version] 
+[Terraform or AWS CDK] 
+[Secrets Manager or Parameter Store path] 
+[owner of the export] 
+[team contact] 
 
 ## Rony's Remarks
 

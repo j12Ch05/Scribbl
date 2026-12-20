@@ -4,6 +4,7 @@ import { AppService } from './app.service';
 import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from './common/prisma/prisma.module';
 import { CryptoModule } from './common/crypto/crypto.module';
+import { HealthController } from './health/health.module';
 
 @Module({
   imports: [
@@ -11,7 +12,7 @@ import { CryptoModule } from './common/crypto/crypto.module';
     PrismaModule,
     CryptoModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, HealthController],
   providers: [AppService],
 })
 export class AppModule {}

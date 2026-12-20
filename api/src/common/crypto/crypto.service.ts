@@ -31,7 +31,7 @@ export class CryptoService implements OnModuleInit {
 
   /** Production: key ring JSON in AWS Parameter Store. Local: ENCRYPTION_KEYS in .env. */
   private async loadKeyRing(): Promise<KeyRing> {
-    const param = this.config.get<string>('ENCRYPTION_KEYS'); // [Parameter Store name]
+    const param = this.config.get<string>('ENCRYPTION_KEYS_PARAM'); // [Parameter Store name]
     //TODO - add encryption key params ?
     if (param) {
       const { SSMClient, GetParameterCommand } =
