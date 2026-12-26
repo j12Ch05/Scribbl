@@ -352,21 +352,21 @@ Still open (do not block week 1 except the first): Q-25 CI/CD and IaC tool [Terr
 Owners follow the template: P = backend and AWS, J = frontend, database and testing, the other person reviews. Weeks are those of `PLAN_TEMPLATE.md` (week 1 = 9-15 Nov). Do the steps in order inside each phase.
 
 **A. Repository, database and Prisma (week 0-1)**
-1. [J] Create the repository Scribbl with folders `web/`, `api/`, `prisma/`, `infra/`, `docs/`; commit `PROJECT_PLAN.md`, `schema.sql`, `Scribbl.drawio`, `README.md`, `TODO.md`, `NOTES.md`.
-2. [J] Add `docker-compose.yml` with PostgreSQL 16; on an empty database run `psql -v ON_ERROR_STOP=1 -f schema.sql` and confirm it exits with 0.
-3. [P] In `api/` create the NestJS app; install `prisma` (dev) and `@prisma/client` at [Prisma version]; run `npx prisma init --datasource-provider postgresql`; put `DATABASE_URL` in `.env` (git-ignored).
-4. [J] Copy `schema.sql` to `prisma/migrations/0001_init/migration.sql`; on an empty database run `npx prisma migrate deploy`, then `npx prisma db pull` to create `prisma/schema.prisma`.
-5. [J] In `schema.prisma` check that `one_active_session_per_user`, `one_active_subscription` and `one_pending_invite_per_email` have their `where` condition. If a line shows them without it, delete that line (the database keeps the index) and write it in `NOTES.md`.
-6. [J] Rename models and fields to camelCase with `@map` and `@@map`; add `@updatedAt` to `w_updated_at`, `n_updated_at`, `ev_updated_at`; run `npx prisma validate` and `npx prisma generate`.
-7. [J] On a throwaway database run `npx prisma migrate dev --name sync_check`. Expected: nothing to apply. If the generated SQL drops or recreates an index, trigger or CHECK, delete that migration and fix `schema.prisma`.
-8. [P] Create `PrismaService` (extends `PrismaClient`, connects on module init) and set `connection_limit=[n]` in `DATABASE_URL`.
-9. [P] Create `CryptoService` (AES-256-GCM, key version stored in front of each ciphertext, key read from [Parameter Store name]); use it for `us_first_name_enc`, `us_last_name_enc`, `us_phone_enc`, `us_birth_date_enc`, `us_address_enc` and for note files.
-10. [P] Add the GitHub Actions pull-request job: PostgreSQL 16 service, `npx prisma migrate deploy`, lint, unit and module tests, and a check that `prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url [shadow db url] --exit-code` finds no difference (flag names vary by Prisma version; check `--help`).
+1. ~~[J] Create the repository Scribbl with folders `web/`, `api/`, `prisma/`, `infra/`, `docs/`; commit `PROJECT_PLAN.md`, `schema.sql`, `Scribbl.drawio`, `README.md`, `TODO.md`, `NOTES.md`.~~
+2. ~~[J] Add `docker-compose.yml` with PostgreSQL 16; on an empty database run `psql -v ON_ERROR_STOP=1 -f schema.sql` and confirm it exits with 0.~~
+3. ~~[P] In `api/` create the NestJS app; install `prisma` (dev) and `@prisma/client` at [Prisma version]; run `npx prisma init --datasource-provider postgresql`; put `DATABASE_URL` in `.env` (git-ignored).~~
+4. ~~[J] Copy `schema.sql` to `prisma/migrations/0001_init/migration.sql`; on an empty database run `npx prisma migrate deploy`, then `npx prisma db pull` to create `prisma/schema.prisma`.~~
+5. ~~[J] In `schema.prisma` check that `one_active_session_per_user`, `one_active_subscription` and `one_pending_invite_per_email` have their `where` condition. If a line shows them without it, delete that line (the database keeps the index) and write it in `NOTES.md`.~~
+6. ~~[J] Rename models and fields to camelCase with `@map` and `@@map`; add `@updatedAt` to `w_updated_at`, `n_updated_at`, `ev_updated_at`; run `npx prisma validate` and `npx prisma generate`.~~
+7. ~~[J] On a throwaway database run `npx prisma migrate dev --name sync_check`. Expected: nothing to apply. If the generated SQL drops or recreates an index, trigger or CHECK, delete that migration and fix `schema.prisma`.~~
+8. ~~[P] Create `PrismaService` (extends `PrismaClient`, connects on module init) and set `connection_limit=[n]` in `DATABASE_URL`.~~
+9. ~~[P] Create `CryptoService` (AES-256-GCM, key version stored in front of each ciphertext, key read from [Parameter Store name]); use it for `us_first_name_enc`, `us_last_name_enc`, `us_phone_enc`, `us_birth_date_enc`, `us_address_enc` and for note files.~~
+10.~~[P] Add the GitHub Actions pull-request job: PostgreSQL 16 service, `npx prisma migrate deploy`, lint, unit and module tests, and a check that `prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url [shadow db url] --exit-code` finds no difference (flag names vary by Prisma version; check `--help`).~~
 
 **B. AWS, Gmail and CAPTCHA (week 0-1)**
-11. [P] Create the AWS account; record [AWS account creation date] and [AWS account creation date + 3 months] in `NOTES.md` and in both teammates' calendars; create three budget alerts on gross usage ($25, $50, $80) and one $1 actual-charges alert.
+11.~~[P] Create the AWS account; record [AWS account creation date] and [AWS account creation date + 3 months] in `NOTES.md` and in both teammates' calendars; create three budget alerts on gross usage ($25, $50, $80) and one $1 actual-charges alert.~~
 12. [J] Create three dedicated Gmail accounts (security, reminder, invite) with 2-Step Verification; store each app password in [Secrets Manager or Parameter Store path]; insert three `mail_accounts` rows with `ma_daily_limit` 100.
-13. [P] Create the three S3 buckets (web, artifacts, notes with versioning off), the CloudFront distribution (default name, secret origin header), EC2 (nginx, systemd service), RDS private, and the security groups exactly as on the Architecture page.
+13. ~~[P] Create the three S3 buckets (web, artifacts, notes with versioning off), the CloudFront distribution (default name, secret origin header), EC2 (nginx, systemd service), RDS private, and the security groups exactly as on the Architecture page.~~
 14. [P] Write the deploy script on EC2: pull the release bundle, run `npx prisma migrate deploy`, restart the API; run it once from CI to deploy a hello-world.
 15. [P] Create the reCAPTCHA key with the `*.cloudfront.net` hostname; test one assessment; implement policy M7 (block sign up, allow sign in when unreachable).
 16. [J] Send one test email through each Gmail account with Nodemailer on port 587 and check spam placement.
