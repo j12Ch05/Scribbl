@@ -1,0 +1,83 @@
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      REL: ${{ github.sha }}
+      DISTRIBUTION_ID: ${{ vars.DISTRIBUTION_ID }}
+      INSTANCE_ID: ${{ vars.INSTANCE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: eu-central-1
+
+      - name: Build API bundle
+        working-directory: api
+        env:
+          DATABASE_URL: postgresql://build:build@localhost:5432/build
+        run: |
+          npm ci
+          npx prisma generate --config prisma7.config.ts
+          npm run build
+          mkdir -p ../bundle
+          cp -r dist prisma package.json package-lock.json prisma7.config.ts ../bundle/
+          tar -czf ../${REL}.tgz -C ../bundle .
+
+      - name: Build web
+        working-directory: web
+        env:
+          VITE_RECAPTCHA_SITE_KEY: ${{ vars.RECAPTCHA_SITE_KEY }}
+        run: |
+          npm ci
+          npm run build
+
+      - name: Placeholder web
+        run: |
+          mkdir -p web/dist
+          echo '<!doctype html><title>Scribbl</title><h1>Scribbl is coming</h1>' > web/dist/index.html
+
+      # - name: Publish web
+      #   run: |
+      #     aws s3 sync web/dist s3://scribbl-web-bucket --delete --exclude index.html \
+      #       --cache-control "public,max-age=31536000,immutable"
+      #     aws s3 cp web/dist/index.html s3://scribbl-web-bucket/index.html \
+      #       --cache-control "no-cache"
+      #     aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/index.html"
+
+      - name: Upload API bundle
+        run: aws s3 cp ${REL}.tgz s3://scribbl-artifacts-bucket/releases/${REL}.tgz
+
+      - name: Deploy via SSM
+        run: |
+          CMD=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --parameters '{"commands":["/opt/scribbl/deploy.sh '"$REL"'"],"executionTimeout":["900"]}' \
+            --query 'Command.CommandId' --output text)
+          set +e
+          aws ssm wait command-executed --command-id "$CMD" --instance-id "$INSTANCE_ID"
+          STATUS=$?
+          set -e
+          aws ssm get-command-invocation --command-id "$CMD" --instance-id "$INSTANCE_ID" \
+            --query '[Status,StandardOutputContent,StandardErrorContent]' --output text
+          exit $STATUS
