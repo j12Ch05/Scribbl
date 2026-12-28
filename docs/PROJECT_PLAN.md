@@ -396,7 +396,7 @@ Owners follow the template: P = backend and AWS, J = frontend, database and test
 12. ~~[J] Create three dedicated Gmail accounts (security, reminder, invite) with 2-Step Verification; store each app password in [Secrets Manager or Parameter Store path]; insert three `mail_accounts` rows with `ma_daily_limit` 100.~~
 13. ~~[P] Create the three S3 buckets (web, artifacts, notes with versioning off), the CloudFront distribution (default name, secret origin header), EC2 (nginx, systemd service), RDS private, and the security groups exactly as on the Architecture page.~~
 14.~~[P] Write the deploy script on EC2: pull the release bundle, run `npx prisma migrate deploy`, restart the API; run it once from CI to deploy a hello-world.~~
-15. [P] Create the reCAPTCHA key with the `*.cloudfront.net` hostname; test one assessment; implement policy M7 (block sign up, allow sign in when unreachable).
+15. ~~[P] Create the reCAPTCHA key with the `*.cloudfront.net` hostname; test one assessment; implement policy M7 (block sign up, allow sign in when unreachable).~~
 16. [J] ~~Send one test email through each Gmail account with Nodemailer on port 587 and check spam placement.~~
 
 **C. Auth and settings (weeks 1-2)**
