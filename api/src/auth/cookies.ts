@@ -1,4 +1,4 @@
-import type { CookieOptions, Response } from 'express';
+import type { CookieOptions, Request, Response } from 'express';
 
 export const ACCESS_COOKIE = 'access_token';
 export const REFRESH_COOKIE = 'refresh_token';
@@ -11,17 +11,26 @@ const base = (): CookieOptions => ({
   sameSite: 'strict',
 });
 
-export function setAuthCookies(res: Response, access: string, refresh: string) {
+export function setAccessCookie(res: Response, access: string) {
   res.cookie(ACCESS_COOKIE, access, {
     ...base(),
     path: ACCESS_PATH,
     maxAge: 30 * 60 * 1000,
   });
+}
+
+export function setAuthCookies(res: Response, access: string, refresh: string) {
+  setAccessCookie(res, access);
   res.cookie(REFRESH_COOKIE, refresh, {
     ...base(),
     path: REFRESH_PATH,
     maxAge: 60 * 24 * 60 * 60 * 1000,
   });
+}
+
+export function readCookie(req: Request, name: string): string | undefined {
+  const cookies = req.cookies as Record<string, string | undefined> | undefined;
+  return cookies?.[name];
 }
 
 export function clearAuthCookies(res: Response) {

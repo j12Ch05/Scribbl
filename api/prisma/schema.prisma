@@ -231,6 +231,8 @@ model Session {
   id            String         @id @default(dbgenerated("gen_random_uuid()")) @map("s_id") @db.Uuid
   userId        String         @unique(map: "one_active_session_per_user", where: raw("(s_revoked_at IS NULL)")) @map("u_id") @db.Uuid
   refreshHash   Bytes          @unique @map("s_refresh_hash")
+  prevRefreshHash Bytes?       @map("s_prev_refresh_hash")
+  rotatedAt       DateTime?    @map("s_rotated_at") @db.Timestamptz(6)
   createdAt     DateTime       @default(now()) @map("s_created_at") @db.Timestamptz(6)
   lastUsedAt    DateTime       @default(now()) @map("s_last_used_at") @db.Timestamptz(6)
   expiresAt     DateTime       @map("s_expires_at") @db.Timestamptz(6)
@@ -242,6 +244,7 @@ model Session {
   user          User           @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([userId], map: "sessions_user_idx")
+  @@index([prevRefreshHash], map: "sessions_prev_refresh_idx")
   @@map("sessions")
 }
 
