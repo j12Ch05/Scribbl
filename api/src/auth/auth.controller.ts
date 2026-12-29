@@ -15,7 +15,13 @@ import { AuthService } from './auth.service';
 import { SignUpDto } from './dto/sign-up.dto';
 import { LoginDto } from './dto/login.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
-import { setAuthCookies } from './cookies';
+import {
+  clearAuthCookies,
+  readCookie,
+  REFRESH_COOKIE,
+  setAccessCookie,
+  setAuthCookies,
+} from './cookies';
 import { validIp } from './auth.util';
 import type { AuthedRequest } from './auth.types';
 
@@ -54,5 +60,24 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   me(@Req() req: AuthedRequest) {
     return this.auth.me(req.auth.userId);
+  }
+
+  @Post('refresh')
+  @HttpCode(204)
+  @Throttle({ default: { limit: 30, ttl: 600_000 } })
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const r = await this.auth.refresh(readCookie(req, REFRESH_COOKIE));
+    if (r.refreshToken) setAuthCookies(res, r.accessToken, r.refreshToken);
+    else setAccessCookie(res, r.accessToken);
+  }
+
+  @Post('logout')
+  @HttpCode(204)
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    await this.auth.logout(readCookie(req, REFRESH_COOKIE));
+    clearAuthCookies(res);
   }
 }

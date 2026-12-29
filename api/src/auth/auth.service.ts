@@ -11,24 +11,37 @@ import { PrismaService } from '../common/prisma/prisma.service';
 import { PasswordService } from './password.service';
 import { SignUpDto } from './dto/sign-up.dto';
 import { LoginDto } from './dto/login.dto';
-import { isUniqueViolation, sha256 } from './auth.util';
+import { isUniqueViolation, sha256, sameBytes } from './auth.util';
 import type { ClientMeta } from './auth.types';
 
 const MAX_FAILED_LOGINS = 10;
 const LOCK_MS = 24 * 60 * 60 * 1000;
 const REFRESH_TTL_MS = 60 * 24 * 60 * 60 * 1000;
+const GRACE_MS = 10_000;
 
 export type LoginResult = {
   accessToken: string;
   refreshToken: string;
   user: { handle: string; emailVerified: boolean };
 };
-
+export type RefreshResult = {
+  accessToken: string;
+  refreshToken: string | null;
+};
 export const TOS_VERSION = '2026-12-29'; // bump when the terms change
-const LANG_ID = { en: 1, fr: 2, ar: 3 } as const; // seed order in schema.sql
 export const SIGNUP_REPLY = {
   message: 'If the details are valid, check your email to verify your account.',
 };
+
+const LANG_ID = { en: 1, fr: 2, ar: 3 } as const; // seed order in schema.sql
+const revokedError = (reason: string | null) =>
+  new UnauthorizedException({
+    code:
+      reason === 'replaced_by_new_login'
+        ? 'SIGNED_OUT_ELSEWHERE'
+        : 'UNAUTHENTICATED',
+  });
+
 @Injectable()
 export class AuthService implements OnModuleInit {
   private readonly log = new Logger(AuthService.name);
@@ -138,10 +151,7 @@ export class AuthService implements OnModuleInit {
       meta,
       now,
     );
-    const accessToken = await this.jwt.signAsync({
-      sub: user.id,
-      sid: sessionId,
-    });
+    const accessToken = await this.signAccess(user.id, sessionId);
     this.log.log(`login ok user=${user.id} ip=${meta.ip}`);
 
     return {
@@ -232,5 +242,92 @@ export class AuthService implements OnModuleInit {
       if (isUniqueViolation(e)) return run();
       throw e;
     }
+  }
+  async refresh(token: string | undefined): Promise<RefreshResult> {
+    const unauth = () => new UnauthorizedException({ code: 'UNAUTHENTICATED' });
+    if (!token) throw unauth();
+
+    const now = new Date();
+    const hash = sha256(token);
+    const session = await this.prisma.session.findFirst({
+      where: { OR: [{ refreshHash: hash }, { prevRefreshHash: hash }] },
+      select: {
+        id: true,
+        userId: true,
+        refreshHash: true,
+        rotatedAt: true,
+        revokedAt: true,
+        revokedReason: true,
+        expiresAt: true,
+        user: { select: { deletedAt: true } },
+      },
+    });
+    if (!session) throw unauth();
+    if (session.revokedAt) throw revokedError(session.revokedReason);
+    if (session.expiresAt <= now || session.user.deletedAt) throw unauth();
+
+    const withinGrace = (rotatedAt: Date | null) =>
+      rotatedAt !== null && now.getTime() - rotatedAt.getTime() <= GRACE_MS;
+
+    if (sameBytes(session.refreshHash, hash)) {
+      // The current token: rotate. The WHERE makes this a compare-and-swap, so only one request wins.
+      const next = randomBytes(32).toString('base64url');
+      const won = await this.prisma.session.updateMany({
+        where: { id: session.id, refreshHash: hash, revokedAt: null },
+        data: {
+          prevRefreshHash: hash,
+          refreshHash: sha256(next),
+          rotatedAt: now,
+          lastUsedAt: now,
+          expiresAt: new Date(now.getTime() + REFRESH_TTL_MS),
+        },
+      });
+      if (won.count === 1) {
+        return {
+          accessToken: await this.signAccess(session.userId, session.id),
+          refreshToken: next,
+        };
+      }
+      // Another tab rotated a moment ago. Fall through to the grace check against the fresh row.
+      const again = await this.prisma.session.findUnique({
+        where: { id: session.id },
+        select: { prevRefreshHash: true, rotatedAt: true, revokedAt: true },
+      });
+      const ok =
+        again &&
+        !again.revokedAt &&
+        again.prevRefreshHash &&
+        sameBytes(again.prevRefreshHash, hash) &&
+        withinGrace(again.rotatedAt);
+      if (!ok) throw unauth();
+      return {
+        accessToken: await this.signAccess(session.userId, session.id),
+        refreshToken: null,
+      };
+    }
+
+    // The previous token: only valid for 10 s after the rotation. No new refresh token is issued,
+    // because the browser already holds the new one from the first tab's response.
+    if (!withinGrace(session.rotatedAt)) throw unauth();
+    return {
+      accessToken: await this.signAccess(session.userId, session.id),
+      refreshToken: null,
+    };
+  }
+
+  async logout(token: string | undefined): Promise<void> {
+    if (!token) return;
+    const hash = sha256(token);
+    await this.prisma.session.updateMany({
+      where: {
+        OR: [{ refreshHash: hash }, { prevRefreshHash: hash }],
+        revokedAt: null,
+      },
+      data: { revokedAt: new Date(), revokedReason: 'signed_out' },
+    });
+  }
+
+  private signAccess(userId: string, sessionId: string): Promise<string> {
+    return this.jwt.signAsync({ sub: userId, sid: sessionId });
   }
 }

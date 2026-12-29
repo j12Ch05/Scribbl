@@ -11,3 +11,6 @@ export const validIp = (ip: string | undefined): string | null =>
 
 export const isUniqueViolation = (e: unknown): boolean =>
   (e as { code?: string } | null)?.code === 'P2002';
+
+export const sameBytes = (a: Uint8Array, b: Uint8Array): boolean =>
+  Buffer.from(a).equals(Buffer.from(b));
