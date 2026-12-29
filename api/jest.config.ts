@@ -4,10 +4,14 @@ import ts from 'typescript';
 
 // Path aliases (e.g. the ones added by `nest g library`) live in tsconfig.json,
 // so they are read from there instead of being duplicated here.
-const { config: tsconfig } = ts.readConfigFile(
-  './tsconfig.json',
-  ts.sys.readFile,
+type TsConfigShape = { compilerOptions?: { paths?: Record<string, string[]> } };
+
+const read = ts.readConfigFile('./tsconfig.json', (file) =>
+  ts.sys.readFile(file),
 );
+
+const tsconfig = read.config as TsConfigShape | undefined;
+
 const paths = tsconfig?.compilerOptions?.paths ?? {};
 
 const config: Config = {
@@ -17,7 +21,10 @@ const config: Config = {
   transform: {
     '^.+\\.(t|j)s$': 'ts-jest',
   },
-  moduleNameMapper: pathsToModuleNameMapper(paths, { prefix: '<rootDir>/' }),
+  moduleNameMapper: {
+    ...pathsToModuleNameMapper(paths, { prefix: '<rootDir>/' }),
+    '^(\\.{1,2}/.*)\\.js$': '$1',
+  },
   collectCoverageFrom: [
     'src/**/*.(t|j)s',
     'libs/**/*.(t|j)s',

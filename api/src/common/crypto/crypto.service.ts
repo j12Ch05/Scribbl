@@ -31,8 +31,7 @@ export class CryptoService implements OnModuleInit {
 
   /** Production: key ring JSON in AWS Parameter Store. Local: ENCRYPTION_KEYS in .env. */
   private async loadKeyRing(): Promise<KeyRing> {
-    const param = this.config.get<string>('ENCRYPTION_KEYS_PARAM'); // [Parameter Store name]
-    //TODO - add encryption key params ?
+    const param = this.config.get<string>('ENCRYPTION_KEYS_PARAM');
     if (param) {
       const { SSMClient, GetParameterCommand } =
         await import('@aws-sdk/client-ssm');
@@ -73,7 +72,7 @@ export class CryptoService implements OnModuleInit {
     this.current = ring.current;
   }
 
-  encrypt(plain: Uint8Array, aad: string): Uint8Array {
+  encrypt(plain: Uint8Array, aad: string): Uint8Array<ArrayBuffer> {
     const key = this.keys.get(this.current);
     if (!key) {
       throw new Error('Encryption keys not loaded');
@@ -114,19 +113,24 @@ export class CryptoService implements OnModuleInit {
   }
 
   // ---- personal fields (users table) ----
-  encryptField(field: PiiField, value?: string | null): Uint8Array | null {
+  encryptField(
+    field: PiiField,
+    value?: string | null,
+  ): Uint8Array<ArrayBuffer> | null {
     return value == null
       ? null
       : this.encrypt(Buffer.from(value, 'utf8'), field);
   }
+
   decryptField(field: PiiField, data?: Uint8Array | null): string | null {
     return data == null ? null : this.decrypt(data, field).toString('utf8');
   }
 
   // ---- note files (.md in S3); bound to the note id ----
-  encryptFile(content: Uint8Array, noteId: string): Uint8Array {
+  encryptFile(content: Uint8Array, noteId: string): Uint8Array<ArrayBuffer> {
     return this.encrypt(content, `note-file:${noteId}`);
   }
+
   decryptFile(data: Uint8Array, noteId: string): Buffer {
     return this.decrypt(data, `note-file:${noteId}`);
   }
