@@ -1,24 +1,50 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleInit,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { randomBytes } from 'crypto';
 import { CryptoService } from '../common/crypto/crypto.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { PasswordService } from './password.service';
 import { SignUpDto } from './dto/sign-up.dto';
+import { LoginDto } from './dto/login.dto';
+import { isUniqueViolation, sha256 } from './auth.util';
+import type { ClientMeta } from './auth.types';
+
+const MAX_FAILED_LOGINS = 10;
+const LOCK_MS = 24 * 60 * 60 * 1000;
+const REFRESH_TTL_MS = 60 * 24 * 60 * 60 * 1000;
+
+export type LoginResult = {
+  accessToken: string;
+  refreshToken: string;
+  user: { handle: string; emailVerified: boolean };
+};
 
 export const TOS_VERSION = '2026-12-29'; // bump when the terms change
 const LANG_ID = { en: 1, fr: 2, ar: 3 } as const; // seed order in schema.sql
 export const SIGNUP_REPLY = {
   message: 'If the details are valid, check your email to verify your account.',
 };
-
 @Injectable()
-export class AuthService {
+export class AuthService implements OnModuleInit {
   private readonly log = new Logger(AuthService.name);
+  private dummyHash = '';
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly crypto: CryptoService,
     private readonly passwords: PasswordService,
+    private readonly jwt: JwtService,
   ) {}
+
+  /** A real hash with our parameters, used so unknown emails take as long as known ones. */
+  async onModuleInit() {
+    this.dummyHash = await this.passwords.hash(randomBytes(16).toString('hex'));
+  }
 
   async signUp(dto: SignUpDto, ip: string) {
     // Always hash first so a duplicate email takes as long as a new one (no timing leak).
@@ -75,5 +101,136 @@ export class AuthService {
       throw e;
     }
     return SIGNUP_REPLY;
+  }
+
+  async login(dto: LoginDto, meta: ClientMeta): Promise<LoginResult> {
+    const now = new Date();
+    const found = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+    });
+    const user = found && !found.deletedAt ? found : null;
+
+    // Always verify something, so timing does not reveal whether the email exists.
+    const passwordOk = await this.passwords.verify(
+      user?.passwordHash ?? this.dummyHash,
+      dto.password,
+    );
+    const fail = () =>
+      new UnauthorizedException({ code: 'INVALID_CREDENTIALS' });
+
+    if (!user) {
+      this.log.warn(`login failed unknown ip=${meta.ip}`);
+      throw fail();
+    }
+    if (user.lockedUntil && user.lockedUntil > now) {
+      this.log.warn(`login blocked (locked) user=${user.id} ip=${meta.ip}`);
+      throw fail();
+    }
+    if (!passwordOk) {
+      await this.recordFailure(user, now, meta.ip);
+      throw fail();
+    }
+
+    const refreshToken = randomBytes(32).toString('base64url');
+    const sessionId = await this.createSession(
+      user.id,
+      sha256(refreshToken),
+      meta,
+      now,
+    );
+    const accessToken = await this.jwt.signAsync({
+      sub: user.id,
+      sid: sessionId,
+    });
+    this.log.log(`login ok user=${user.id} ip=${meta.ip}`);
+
+    return {
+      accessToken,
+      refreshToken,
+      user: {
+        handle: user.username,
+        emailVerified: user.emailVerifiedAt !== null,
+      },
+    };
+  }
+
+  async me(userId: string) {
+    const u = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { username: true, emailVerifiedAt: true },
+    });
+    return { handle: u.username, emailVerified: u.emailVerifiedAt !== null };
+  }
+
+  private async recordFailure(
+    user: { id: string; lockedUntil: Date | null },
+    now: Date,
+    ip: string | null,
+  ) {
+    // A lock that has expired starts a fresh count.
+    const expired = user.lockedUntil !== null && user.lockedUntil <= now;
+    const updated = await this.prisma.user.update({
+      where: { id: user.id },
+      data: expired
+        ? { failedLogins: 1, lockedUntil: null }
+        : { failedLogins: { increment: 1 } },
+      select: { failedLogins: true },
+    });
+    this.log.warn(
+      `login failed user=${user.id} count=${updated.failedLogins} ip=${ip}`,
+    );
+
+    if (updated.failedLogins >= MAX_FAILED_LOGINS) {
+      await this.prisma.$transaction([
+        this.prisma.user.update({
+          where: { id: user.id },
+          data: { lockedUntil: new Date(now.getTime() + LOCK_MS) },
+        }),
+        this.prisma.session.updateMany({
+          where: { userId: user.id, revokedAt: null },
+          data: { revokedAt: now, revokedReason: 'locked' },
+        }),
+      ]);
+      this.log.warn(`account locked user=${user.id} ip=${ip}`);
+      // TODO(step 35): enqueue the 'account locked' security email (priority 1).
+    }
+  }
+
+  private async createSession(
+    userId: string,
+    refreshHash: Uint8Array<ArrayBuffer>,
+    meta: ClientMeta,
+    now: Date,
+  ): Promise<string> {
+    const run = () =>
+      this.prisma.$transaction(async (tx) => {
+        await tx.user.update({
+          where: { id: userId },
+          data: { failedLogins: 0, lockedUntil: null },
+        });
+        await tx.session.updateMany({
+          where: { userId, revokedAt: null },
+          data: { revokedAt: now, revokedReason: 'replaced_by_new_login' },
+        });
+        const s = await tx.session.create({
+          data: {
+            userId,
+            refreshHash,
+            expiresAt: new Date(now.getTime() + REFRESH_TTL_MS),
+            userAgent: meta.userAgent,
+            ip: meta.ip,
+          },
+          select: { id: true },
+        });
+        return s.id;
+      });
+
+    try {
+      return await run();
+    } catch (e) {
+      // Two simultaneous sign-ins can both reach the insert; the unique index lets one win. Retry once.
+      if (isUniqueViolation(e)) return run();
+      throw e;
+    }
   }
 }
