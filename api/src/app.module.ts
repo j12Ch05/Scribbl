@@ -10,6 +10,7 @@ import { HealthController } from './health/health.module';
 import { RecaptchaModule } from './common/recaptcha/recaptcha.module';
 import { AuthModule } from './auth/auth.module';
 import { MailModule } from './mail/mail.module';
+import { WorkspacesModule } from './workspaces/workspaces.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -19,6 +20,7 @@ import { MailModule } from './mail/mail.module';
     RecaptchaModule,
     AuthModule,
     MailModule,
+    WorkspacesModule,
   ],
   controllers: [AppController, HealthController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
