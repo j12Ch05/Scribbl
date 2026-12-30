@@ -402,7 +402,7 @@ Owners follow the template: P = backend and AWS, J = frontend, database and test
 **C. Auth and settings (weeks 1-2)**
 17. ~~[P] Build sign up: phone optional, TOS version stored, duplicate email gives the neutral reply, argon2id hash in `us_password_hash`, PII through `CryptoService`.~~
 18. ~~[P] Build sign in: lockout counter (`us_failed_logins`, `us_locked_until` after 10), then one `prisma.$transaction` that revokes the old session (`replaced_by_new_login`) and creates the new one; retry once on `P2002`; the JWT carries `sid`; a guard loads the session row on every request.~~
-19. [P] Build refresh with a 10-second grace for the previous token, logout, `/auth/logout-others`, and email verification and OTP flows with the 15 min, 3 attempts, 2 min resend, 20/h limits.
+19. ~~[P] Build refresh with a 10-second grace for the previous token, logout, `/auth/logout-others`, and email verification and OTP flows with the 15 min, 3 attempts, 2 min resend, 20/h limits.~~
 20. [J] Build the Sign in, Sign up (with phone field), error and "Signed out elsewhere" pages from the Website and Page States diagrams; add the i18n skeleton (en first, fr next).
 21. [J] Build Profile and Settings pages (US-06, US-20) and the user-settings endpoints.
 
@@ -418,7 +418,7 @@ Owners follow the template: P = backend and AWS, J = frontend, database and test
 28. [J] Build the calendar (Day/Week/Month, overlap layout, multi-day bars, concluded events in greyscale).
 29. [P] On event create or edit upsert two `reminder_jobs` rows (`lead`, `start`); on trash cancel them; on restore re-create them.
 30. [P] Build the scheduler: every 60 s, in one transaction, `SELECT ... FROM reminder_jobs WHERE rj_status='pending' AND rj_fire_at <= now() FOR UPDATE SKIP LOCKED`; insert one `email_outbox` row per recipient with key `reminder:<event>:<kind>:<user>`.
-31. [P] Build the outbox worker: take pending rows by `eo_priority`, call `pick_mail_account(eo_purpose)`, send with that account's app password, record `eo_mail_account_id`, `eo_sent_at`, `eo_provider_msg_id`; if the function returns NULL leave the row pending; on a hard Gmail refusal set `ma_exhausted_until`.
+31. ~~[P] Build the outbox worker: take pending rows by `eo_priority`, call `pick_mail_account(eo_purpose)`, send with that account's app password, record `eo_mail_account_id`, `eo_sent_at`, `eo_provider_msg_id`; if the function returns NULL leave the row pending; on a hard Gmail refusal set `ma_exhausted_until`.~~
 32. [P] Build invite creation: random 256-bit token, store its SHA-256 in `ei_token_hash`, `ei_invitee_email` lower-cased, `ei_expires_at` = least of event end and 30 days.
 33. [P] Build invite redeem with the atomic UPDATE from `schema.sql` through `$queryRaw`, then the subscription insert in the same transaction after `SELECT ... FOR UPDATE` on the event and the 1000 cap check; a wrong account gets a message and the link stays valid.
 34. [J] Build the Event page, Invite popup (no copy-link), Invite page and the subscribe/unsubscribe flow.
