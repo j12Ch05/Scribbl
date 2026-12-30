@@ -11,6 +11,7 @@ import { RecaptchaModule } from './common/recaptcha/recaptcha.module';
 import { AuthModule } from './auth/auth.module';
 import { MailModule } from './mail/mail.module';
 import { WorkspacesModule } from './workspaces/workspaces.module';
+import { NotesModule } from './notes/notes.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -21,6 +22,7 @@ import { WorkspacesModule } from './workspaces/workspaces.module';
     AuthModule,
     MailModule,
     WorkspacesModule,
+    NotesModule,
   ],
   controllers: [AppController, HealthController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
