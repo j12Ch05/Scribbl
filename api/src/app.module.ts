@@ -9,6 +9,7 @@ import { CryptoModule } from './common/crypto/crypto.module';
 import { HealthController } from './health/health.module';
 import { RecaptchaModule } from './common/recaptcha/recaptcha.module';
 import { AuthModule } from './auth/auth.module';
+import { MailModule } from './mail/mail.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -17,6 +18,7 @@ import { AuthModule } from './auth/auth.module';
     CryptoModule,
     RecaptchaModule,
     AuthModule,
+    MailModule,
   ],
   controllers: [AppController, HealthController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
