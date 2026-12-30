@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
-export type RecaptchaAction = 'signup' | 'login';
+export type RecaptchaAction = 'signup' | 'login' | 'forgot_password';
 export type RecaptchaResult = 'pass' | 'fail' | 'unreachable';
 
 interface AssessmentResponse {

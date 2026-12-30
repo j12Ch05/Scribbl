@@ -6,6 +6,7 @@ import { AuthService } from './auth.service';
 import { PasswordService } from './password.service';
 import { sameBytes, sha256 } from './auth.util';
 import type { AccessPayload } from './auth.types';
+import { ChallengeService } from './challenge.service';
 
 const SECRET = 'a'.repeat(40);
 const TOKEN = 'old-token-value';
@@ -122,6 +123,7 @@ const make = (rows: Row[] = [mkRow()]) => {
     {} as unknown as CryptoService,
     {} as unknown as PasswordService,
     jwt,
+    {} as unknown as ChallengeService,
   );
   return { service, w, jwt };
 };

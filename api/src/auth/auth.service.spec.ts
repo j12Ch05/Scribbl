@@ -9,6 +9,7 @@ import { SignUpDto } from './dto/sign-up.dto';
 import { LoginDto } from './dto/login.dto';
 import { sha256 } from './auth.util';
 import type { AccessPayload } from './auth.types';
+import { ChallengeService } from './challenge.service';
 
 const ring: KeyRing = {
   current: 1,
@@ -154,7 +155,6 @@ let HASH = '';
 beforeAll(async () => {
   HASH = await new PasswordService().hash(PASSWORD);
 });
-
 const make = async (w: World = newWorld()) => {
   const crypto = new CryptoService({} as unknown as ConfigService);
   crypto.useKeyRing(ring);
@@ -163,9 +163,22 @@ const make = async (w: World = newWorld()) => {
     signOptions: { algorithm: 'HS256', expiresIn: 1800 },
   });
   const passwords = new CountingPasswords();
-  const service = new AuthService(buildPrisma(w), crypto, passwords, jwt);
+  const issued: string[] = [];
+  const challenges = {
+    issueVerification: (u: { id: string }) => {
+      issued.push(u.id);
+      return Promise.resolve('sent');
+    },
+  } as unknown as ChallengeService;
+  const service = new AuthService(
+    buildPrisma(w),
+    crypto,
+    passwords,
+    jwt,
+    challenges,
+  );
   await service.onModuleInit();
-  return { service, w, crypto, jwt, passwords };
+  return { service, w, crypto, jwt, passwords, issued };
 };
 
 const addUser = (w: World, over: Partial<User> = {}): User => {
@@ -273,6 +286,17 @@ describe('AuthService.signUp', () => {
     const { service, w } = await make();
     w.createError = new Error('boom');
     await expect(service.signUp(dto, 'ip')).rejects.toThrow('boom');
+  });
+
+  it('queues a verification email for a new user and not for a duplicate', async () => {
+    const a = await make();
+    await a.service.signUp(dto, 'ip');
+    expect(a.issued).toEqual(['u1']);
+
+    const b = await make();
+    addUser(b.w);
+    await b.service.signUp(dto, 'ip');
+    expect(b.issued).toEqual([]);
   });
 });
 

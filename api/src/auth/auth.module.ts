@@ -6,6 +6,7 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { PasswordService } from './password.service';
+import { ChallengeService } from './challenge.service';
 
 @Module({
   imports: [
@@ -21,7 +22,7 @@ import { PasswordService } from './password.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, PasswordService, JwtAuthGuard],
+  providers: [AuthService, PasswordService, JwtAuthGuard, ChallengeService],
   exports: [PasswordService, JwtAuthGuard, JwtModule],
 })
 export class AuthModule {}

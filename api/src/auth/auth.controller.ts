@@ -24,10 +24,22 @@ import {
 } from './cookies';
 import { validIp } from './auth.util';
 import type { AuthedRequest } from './auth.types';
+import { ChallengeService } from './challenge.service';
+import {
+  ForgotPasswordDto,
+  ResetPasswordDto,
+  VerifyEmailDto,
+} from './dto/recovery.dto';
 
+const FORGOT_REPLY = {
+  message: 'If an account exists for that address, we sent a code.',
+};
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly challenges: ChallengeService,
+  ) {}
 
   @Post('signup')
   @HttpCode(202)
@@ -79,5 +91,37 @@ export class AuthController {
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     await this.auth.logout(readCookie(req, REFRESH_COOKIE));
     clearAuthCookies(res);
+  }
+  @Post('verify-email')
+  @HttpCode(204)
+  @Throttle({ default: { limit: 20, ttl: 3_600_000 } })
+  async verifyEmail(@Body() dto: VerifyEmailDto) {
+    await this.challenges.verifyEmail(dto.userId, dto.token);
+  }
+
+  @Post('resend-verification')
+  @HttpCode(204)
+  @Throttle({ default: { limit: 20, ttl: 3_600_000 } })
+  @UseGuards(JwtAuthGuard)
+  async resendVerification(@Req() req: AuthedRequest) {
+    await this.challenges.resendVerification(req.auth.userId);
+  }
+
+  @Post('forgot-password')
+  @HttpCode(202)
+  @Throttle({ default: { limit: 20, ttl: 3_600_000 } })
+  @UseGuards(RecaptchaGuard)
+  @Recaptcha('forgot_password')
+  forgotPassword(@Body() dto: ForgotPasswordDto) {
+    // Answer at once, whether or not the account exists, so response time reveals nothing.
+    void this.challenges.forgotPassword(dto.email);
+    return FORGOT_REPLY;
+  }
+
+  @Post('reset-password')
+  @HttpCode(204)
+  @Throttle({ default: { limit: 10, ttl: 600_000 } })
+  async resetPassword(@Body() dto: ResetPasswordDto) {
+    await this.challenges.resetPassword(dto.email, dto.code, dto.newPassword);
   }
 }

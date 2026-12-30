@@ -13,6 +13,7 @@ import { SignUpDto } from './dto/sign-up.dto';
 import { LoginDto } from './dto/login.dto';
 import { isUniqueViolation, sha256, sameBytes } from './auth.util';
 import type { ClientMeta } from './auth.types';
+import { ChallengeService } from './challenge.service';
 
 const MAX_FAILED_LOGINS = 10;
 const LOCK_MS = 24 * 60 * 60 * 1000;
@@ -52,6 +53,7 @@ export class AuthService implements OnModuleInit {
     private readonly crypto: CryptoService,
     private readonly passwords: PasswordService,
     private readonly jwt: JwtService,
+    private readonly challenges: ChallengeService,
   ) {}
 
   /** A real hash with our parameters, used so unknown emails take as long as known ones. */
@@ -108,7 +110,18 @@ export class AuthService implements OnModuleInit {
         select: { id: true },
       });
       this.log.log(`signup ok user=${user.id} ip=${ip}`);
-      // TODO(step 19): create the verification challenge and enqueue the 'verify' email (priority 1) here.
+      try {
+        await this.challenges.issueVerification({
+          id: user.id,
+          email: dto.email,
+          handle: dto.handle,
+        });
+      } catch (e) {
+        // The account exists; the user can use "resend". Do not fail the sign-up.
+        this.log.error(
+          `verification email not queued user=${user.id}: ${(e as Error).message}`,
+        );
+      }
     } catch (e) {
       if ((e as { code?: string }).code === 'P2002') return SIGNUP_REPLY; // two sign-ups raced on the same email
       throw e;
