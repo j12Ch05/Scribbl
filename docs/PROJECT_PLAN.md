@@ -66,7 +66,7 @@ Scribbl Week lets people write notes, schedule events, and get email reminders. 
 | Sign-up form      | name, surname, email, **phone (optional, encrypted)**, address, password, birth date, handle, TOS, CAPTCHA (M1)                                                                                                                                       |
 | Invite limits     | verified organizers only; 20 invites a day per organizer, 50 per event (M3)                                                                                                                                                                                 |
 | reCAPTCHA failure | if the check is unreachable or over quota: block sign up, allow sign in (lockout still applies) (M7)                                                                                                                                                        |
-| Gmail pool        | 1 security + 1 reminder + 1 invite account to begin; `ma_daily_limit` 100 each, raised later (M2)                                                                                                                                                         |
+| Gmail pool        | 1 account; `ma_daily_limit` 100, 30 for security only and 70 for non security, raised later (M2)                                                                                                                                                         |
 | Suspension        | at 3 months of AWS usage; export data outside AWS first (M10, step 49)                                                                                                                                                                                      |
 | Tags              | the 12 seeded tags only (M9); one tag appears at most once per workspace or event; jsonb `{name, color, description}`                                                                                                                                     |
 | Accessibility     | WCAG 2.1 AA baseline + toggles: high contrast, large text, reduced motion                                                                                                                                                                                   |
@@ -393,23 +393,23 @@ Owners follow the template: P = backend and AWS, J = frontend, database and test
 
 **B. AWS, Gmail and CAPTCHA (week 0-1)**
 11. ~~[P] Create the AWS account; record [AWS account creation date] and [AWS account creation date + 3 months] in `NOTES.md` and in both teammates' calendars; create three budget alerts on gross usage ($25, $50, $80) and one $1 actual-charges alert.~~
-12. ~~[J] Create three dedicated Gmail accounts (security, reminder, invite) with 2-Step Verification; store each app password in [Secrets Manager or Parameter Store path]; insert three `mail_accounts` rows with `ma_daily_limit` 100.~~
+12. ~~[J] Create one Gmail account with 2-Step Verification; store app password in [Secrets Manager or Parameter Store path]; insert one `mail_account` row with `ma_daily_limit` 100.~~
 13. ~~[P] Create the three S3 buckets (web, artifacts, notes with versioning off), the CloudFront distribution (default name, secret origin header), EC2 (nginx, systemd service), RDS private, and the security groups exactly as on the Architecture page.~~
 14. ~~[P] Write the deploy script on EC2: pull the release bundle, run `npx prisma migrate deploy`, restart the API; run it once from CI to deploy a hello-world.~~
 15. ~~[P] Create the reCAPTCHA key with the `*.cloudfront.net` hostname; test one assessment; implement policy M7 (block sign up, allow sign in when unreachable).~~
-16. ~~[J] Send one test email through each Gmail account with Nodemailer on port 587 and check spam placement.~~
+16. ~~[J] Send one test email through the Gmail account with Nodemailer on port 587 and check spam placement.~~
 
 **C. Auth and settings (weeks 1-2)**
 17. ~~[P] Build sign up: phone optional, TOS version stored, duplicate email gives the neutral reply, argon2id hash in `us_password_hash`, PII through `CryptoService`.~~
 18. ~~[P] Build sign in: lockout counter (`us_failed_logins`, `us_locked_until` after 10), then one `prisma.$transaction` that revokes the old session (`replaced_by_new_login`) and creates the new one; retry once on `P2002`; the JWT carries `sid`; a guard loads the session row on every request.~~
-19. ~~[P] Build refresh with a 10-second grace for the previous token, logout, `/auth/logout-others`, and email verification and OTP flows with the 15 min, 3 attempts, 2 min resend, 20/h limits.~~
+19. ~~[P] Build refresh with a 10-second grace for the previous token, logout, and email verification and OTP flows with the 15 min, 3 attempts, 2 min resend, 20/h limits.~~
 20. [J] Build the Sign in, Sign up (with phone field), error and "Signed out elsewhere" pages from the Website and Page States diagrams; add the i18n skeleton (en first, fr next).
 21. [J] Build Profile and Settings pages (US-06, US-20) and the user-settings endpoints.
 
 **D. Workspaces and notes (weeks 3-4)**
 22. ~~[P] Build workspace CRUD with the 999 cap counted inside the create transaction; soft delete sets `w_deleted_at` (the trigger fills `w_purge_after`).~~
-23. [P] Build note CRUD: encrypt the `.md` file, write it to the notes bucket, store `n_s3_key` and `n_size_bytes`; reject files of 2 MB or more; the 9999 cap is counted inside the create transaction.
-24. [P] Implement stale-save rejection with `updateMany({ where: { id, version } })`; return a conflict when `count` is 0.
+23. ~~[P] Build note CRUD: encrypt the `.md` file, write it to the notes bucket, store `n_s3_key` and `n_size_bytes`; reject files of 2 MB or more; the 9999 cap is counted inside the create transaction.~~
+24. ~~[P] Implement stale-save rejection with `updateMany({ where: { id, version } })`; return a conflict when `count` is 0.~~
 25. [J] Build the Workspace and Note pages with the TipTap Markdown editor (`==highlight==`, sanitized with DOMPurify), autosave after 10 s idle, Save/Discard/Stay prompt and local draft recovery.
 26. [J] Build tag add/remove from the 12 seeded tags (no duplicates, sorted A-Z) and the note search bar (prefix search uses `notes_name_idx`).
 
