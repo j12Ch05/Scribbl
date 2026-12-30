@@ -389,13 +389,13 @@ Owners follow the template: P = backend and AWS, J = frontend, database and test
 7. ~~[J] On a throwaway database run `npx prisma migrate dev --name sync_check`. Expected: nothing to apply. If the generated SQL drops or recreates an index, trigger or CHECK, delete that migration and fix `schema.prisma`.~~
 8. ~~[P] Create `PrismaService` (extends `PrismaClient`, connects on module init) and set `connection_limit=[n]` in `DATABASE_URL`.~~
 9. ~~[P] Create `CryptoService` (AES-256-GCM, key version stored in front of each ciphertext, key read from [Parameter Store name]); use it for `us_first_name_enc`, `us_last_name_enc`, `us_phone_enc`, `us_birth_date_enc`, `us_address_enc` and for note files.~~
-   10.~~[P] Add the GitHub Actions pull-request job: PostgreSQL 16 service, `npx prisma migrate deploy`, lint, unit and module tests, and a check that `prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url [shadow db url] --exit-code` finds no difference (flag names vary by Prisma version; check `--help`).~~
+10. ~~[P] Add the GitHub Actions pull-request job: PostgreSQL 16 service, `npx prisma migrate deploy`, lint, unit and module tests, and a check that `prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url [shadow db url] --exit-code` finds no difference (flag names vary by Prisma version; check `--help`).~~
 
 **B. AWS, Gmail and CAPTCHA (week 0-1)**
-11.~~[P] Create the AWS account; record [AWS account creation date] and [AWS account creation date + 3 months] in `NOTES.md` and in both teammates' calendars; create three budget alerts on gross usage ($25, $50, $80) and one $1 actual-charges alert.~~
+11. ~~[P] Create the AWS account; record [AWS account creation date] and [AWS account creation date + 3 months] in `NOTES.md` and in both teammates' calendars; create three budget alerts on gross usage ($25, $50, $80) and one $1 actual-charges alert.~~
 12. ~~[J] Create three dedicated Gmail accounts (security, reminder, invite) with 2-Step Verification; store each app password in [Secrets Manager or Parameter Store path]; insert three `mail_accounts` rows with `ma_daily_limit` 100.~~
 13. ~~[P] Create the three S3 buckets (web, artifacts, notes with versioning off), the CloudFront distribution (default name, secret origin header), EC2 (nginx, systemd service), RDS private, and the security groups exactly as on the Architecture page.~~
-14.~~[P] Write the deploy script on EC2: pull the release bundle, run `npx prisma migrate deploy`, restart the API; run it once from CI to deploy a hello-world.~~
+14. ~~[P] Write the deploy script on EC2: pull the release bundle, run `npx prisma migrate deploy`, restart the API; run it once from CI to deploy a hello-world.~~
 15. ~~[P] Create the reCAPTCHA key with the `*.cloudfront.net` hostname; test one assessment; implement policy M7 (block sign up, allow sign in when unreachable).~~
 16. ~~[J] Send one test email through each Gmail account with Nodemailer on port 587 and check spam placement.~~
 
@@ -407,7 +407,7 @@ Owners follow the template: P = backend and AWS, J = frontend, database and test
 21. [J] Build Profile and Settings pages (US-06, US-20) and the user-settings endpoints.
 
 **D. Workspaces and notes (weeks 3-4)**
-22. [P] Build workspace CRUD with the 999 cap counted inside the create transaction; soft delete sets `w_deleted_at` (the trigger fills `w_purge_after`).
+22. ~~[P] Build workspace CRUD with the 999 cap counted inside the create transaction; soft delete sets `w_deleted_at` (the trigger fills `w_purge_after`).~~
 23. [P] Build note CRUD: encrypt the `.md` file, write it to the notes bucket, store `n_s3_key` and `n_size_bytes`; reject files of 2 MB or more; the 9999 cap is counted inside the create transaction.
 24. [P] Implement stale-save rejection with `updateMany({ where: { id, version } })`; return a conflict when `count` is 0.
 25. [J] Build the Workspace and Note pages with the TipTap Markdown editor (`==highlight==`, sanitized with DOMPurify), autosave after 10 s idle, Save/Discard/Stay prompt and local draft recovery.
