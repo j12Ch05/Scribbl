@@ -46,6 +46,12 @@ type CreateData = {
 };
 type UpdateData = Partial<Omit<ERow, 'id' | 'userId'>>;
 type EventTagRow = { eventId: string; tagId: number };
+type JobRow = {
+  eventId: string;
+  kind: 'lead' | 'start';
+  fireAt: Date;
+  status: 'pending' | 'sent' | 'cancelled';
+};
 
 /** Builds a row the way the database trigger does: end = start + duration. */
 const ev = (o: Partial<ERow> & { id: string }): ERow => {
@@ -93,6 +99,7 @@ function setup(
     },
   ];
   let seq = 0;
+  const jobs: JobRow[] = [];
 
   const hit = (e: ERow, w: EWhere) =>
     (w.id === undefined || e.id === w.id) &&
@@ -183,12 +190,44 @@ function setup(
         return Promise.resolve({ count: before - eventTags.length });
       },
     },
+    reminderJob: {
+      findMany: ({ where }: { where: { eventId: string } }) =>
+        Promise.resolve(jobs.filter((j) => j.eventId === where.eventId)),
+      create: ({ data }: { data: JobRow }) => {
+        jobs.push({ ...data });
+        return Promise.resolve(data);
+      },
+      updateMany: ({
+        where,
+        data,
+      }: {
+        where: {
+          eventId: string;
+          kind?: JobRow['kind'];
+          status?: JobRow['status'];
+        };
+        data: Partial<JobRow>;
+      }) => {
+        const hit = jobs.filter(
+          (j) =>
+            j.eventId === where.eventId &&
+            (where.kind === undefined || j.kind === where.kind) &&
+            (where.status === undefined || j.status === where.status),
+        );
+        for (const j of hit) Object.assign(j, data);
+        return Promise.resolve({ count: hit.length });
+      },
+    },
   };
   const db = {
     ...tx,
     $transaction: <T>(fn: (t: typeof tx) => Promise<T>) => fn(tx),
   };
-  return { events, service: new EventsService(db as unknown as PrismaService) };
+  return {
+    events,
+    jobs,
+    service: new EventsService(db as unknown as PrismaService),
+  };
 }
 
 const body = (o: Partial<CreateEventDto> = {}): CreateEventDto => ({
@@ -288,6 +327,9 @@ describe('EventsService read', () => {
 
   it('refuses bad ranges', async () => {
     const { service } = setup();
+    const base = Date.now();
+    const from = new Date(base).toISOString();
+
     await expect(
       service.list(U1, at(5).toISOString(), at(1).toISOString()),
     ).rejects.toMatchObject(code('INVALID_RANGE'));
@@ -295,10 +337,10 @@ describe('EventsService read', () => {
       service.list(U1, 'nonsense', at(1).toISOString()),
     ).rejects.toMatchObject(code('INVALID_RANGE'));
     await expect(
-      service.list(U1, at(0).toISOString(), at(24 * 94).toISOString()),
+      service.list(U1, from, new Date(base + 94 * 24 * HOUR).toISOString()),
     ).rejects.toMatchObject(code('RANGE_TOO_LARGE'));
     await expect(
-      service.list(U1, at(0).toISOString(), at(24 * 93).toISOString()),
+      service.list(U1, from, new Date(base + 93 * 24 * HOUR).toISOString()),
     ).resolves.toEqual([]);
   });
 
@@ -457,5 +499,82 @@ describe('EventsService tags', () => {
     await expect(service.removeTag(U1, 'done', 1)).rejects.toMatchObject(
       code('EVENT_CONCLUDED'),
     );
+  });
+  describe('EventsService reminder jobs', () => {
+    const job = (jobs: JobRow[], kind: JobRow['kind']) =>
+      jobs.find((j) => j.kind === kind);
+
+    it('creates a lead and a start job with the event', async () => {
+      const { service, jobs } = setup();
+      const e = await service.create(
+        U1,
+        body({ startAt: at(3).toISOString(), reminderMin: 60 }),
+      );
+      expect(jobs).toHaveLength(2);
+      expect(job(jobs, 'lead')?.fireAt.getTime()).toBe(
+        e.startAt.getTime() - 60 * 60_000,
+      );
+      expect(job(jobs, 'start')?.fireAt.getTime()).toBe(e.startAt.getTime());
+      expect(
+        jobs.every((j) => j.status === 'pending' && j.eventId === e.id),
+      ).toBe(true);
+    });
+
+    it('makes no lead job for 0 minutes and no jobs for an event already in progress', async () => {
+      const zero = setup();
+      await zero.service.create(
+        U1,
+        body({ startAt: at(3).toISOString(), reminderMin: 0 }),
+      );
+      expect(zero.jobs.map((j) => j.kind)).toEqual(['start']);
+      const running = setup();
+      await running.service.create(
+        U1,
+        body({ startAt: at(-0.5).toISOString(), durationMin: 60 }),
+      );
+      expect(running.jobs).toHaveLength(0);
+    });
+
+    it('moves both jobs when the start moves, and leaves them when only the title changes', async () => {
+      const { service, jobs } = setup();
+      const e = await service.create(
+        U1,
+        body({ startAt: at(5).toISOString(), reminderMin: 30 }),
+      );
+      for (const j of jobs) if (j.kind === 'lead') j.status = 'sent';
+      await service.update(U1, e.id, { title: 'Renamed' });
+      expect(job(jobs, 'lead')?.status).toBe('sent');
+      const moved = at(10);
+      await service.update(U1, e.id, { startAt: moved.toISOString() });
+      expect(jobs).toHaveLength(2);
+      expect(job(jobs, 'lead')).toMatchObject({ status: 'pending' });
+      expect(job(jobs, 'lead')?.fireAt.getTime()).toBe(
+        moved.getTime() - 30 * 60_000,
+      );
+      expect(job(jobs, 'start')?.fireAt.getTime()).toBe(moved.getTime());
+    });
+
+    it('cancels the lead job at 0 minutes and brings it back with a new value', async () => {
+      const { service, jobs } = setup();
+      const e = await service.create(
+        U1,
+        body({ startAt: at(5).toISOString(), reminderMin: 30 }),
+      );
+      await service.update(U1, e.id, { reminderMin: 0 });
+      expect(job(jobs, 'lead')?.status).toBe('cancelled');
+      expect(job(jobs, 'start')?.status).toBe('pending');
+      await service.update(U1, e.id, { reminderMin: 45 });
+      expect(job(jobs, 'lead')).toMatchObject({ status: 'pending' });
+    });
+
+    it('cancels the pending jobs when the event is deleted', async () => {
+      const { service, jobs } = setup();
+      const e = await service.create(
+        U1,
+        body({ startAt: at(5).toISOString() }),
+      );
+      await service.remove(U1, e.id);
+      expect(jobs.every((j) => j.status === 'cancelled')).toBe(true);
+    });
   });
 });
