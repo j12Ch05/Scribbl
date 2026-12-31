@@ -8,6 +8,7 @@ import { PrismaService } from '../common/prisma/prisma.service';
 import { jsonString } from '../tags/tag-json';
 import type { CreateEventDto, UpdateEventDto } from './event.dto';
 import { canonicalTimeZone, isConcluded, MAX_RANGE_DAYS } from './event-time';
+import { cancelReminderJobs, syncReminderJobs } from './reminder-jobs';
 
 const SELECT = {
   id: true,
@@ -76,7 +77,12 @@ const view = (e: Row): EventView => ({
 
 type Db = Pick<
   PrismaService,
-  'event' | 'eventTag' | 'tag' | 'userSettings' | 'eventSubscription'
+  | 'event'
+  | 'eventTag'
+  | 'tag'
+  | 'userSettings'
+  | 'eventSubscription'
+  | 'reminderJob'
 >;
 
 type UpdateData = {
@@ -204,7 +210,7 @@ export class EventsService {
         },
         select: SELECT,
       });
-      // Step 29: create the two reminder jobs here.
+      await syncReminderJobs(tx, row);
       return view(row);
     });
   }
@@ -261,23 +267,27 @@ export class EventsService {
         where: { id, userId, deletedAt: null },
         data,
       });
-      // Step 29: when startAt, durationMin or reminderMin changed, recompute the two reminder jobs here.
       const row = await tx.event.findFirstOrThrow({
         where: { id },
         select: SELECT,
       });
+      if (data.startAt !== undefined || data.reminderMin !== undefined) {
+        await syncReminderJobs(tx, row); // the start or the lead time moved
+      }
       return view(row);
     });
   }
 
   /** Soft delete: the trigger stamps ev_purge_after. A concluded event may be deleted. */
   async remove(userId: string, id: string): Promise<void> {
-    const res = await this.prisma.event.updateMany({
-      where: { id, userId, deletedAt: null },
-      data: { deletedAt: new Date() },
+    await this.prisma.$transaction(async (tx) => {
+      const res = await tx.event.updateMany({
+        where: { id, userId, deletedAt: null },
+        data: { deletedAt: new Date() },
+      });
+      if (res.count === 0) throw notFound();
+      await cancelReminderJobs(tx, id);
     });
-    if (res.count === 0) throw notFound();
-    // Step 29: cancel the reminder jobs here.
   }
 
   addTag(userId: string, eventId: string, tagId: number): Promise<EventView> {
