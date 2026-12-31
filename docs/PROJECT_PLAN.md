@@ -45,7 +45,7 @@ Scribbl Week lets people write notes, schedule events, and get email reminders. 
 | Stack             | React.js, NestJS (REST, versioned `/api/v1`), PostgreSQL 16 on RDS, **Prisma ORM** (Client + Migrate)                                                                                                                                               |
 | Data access       | Prisma Client for normal queries; `$queryRaw` for locks, invite redeem, `FOR UPDATE`, `SKIP LOCKED`, Gmail account choice. `schema.sql` is the source of truth for the database (4.8)                                                               |
 | Hosting           | S3 + CloudFront (web, default `*.cloudfront.net` name), EC2 single instance (API), RDS free-tier instance, no load balancer. **3 buckets**: web, API releases, notes                                                                                |
-| Email             | Gmail SMTP (app passwords) through a **pool of dedicated accounts** by purpose: security, reminder, invite (v1 stop-gap, N-1). Resend and SMS are cut                                                                                                 |
+| Email             | Gmail SMTP (app passwords) through a dedicated Gmail account (v1 stop-gap, N-1). Resend and SMS are cut                                                                                                 |
 | IDs               | UUIDs                                                                                                                                                                                                                                                       |
 | Auth              | argon2id/bcrypt; JWT in httpOnly cookies; access 30 min, refresh 60 days; **one active session per user**, newest sign-in wins (C-1, N-8)                                                                                                             |
 | Password rules    | 8+ chars, at least one upper, lower, digit, symbol                                                                                                                                                                                                          |
@@ -359,7 +359,7 @@ CloudWatch logs (14-day retention) and alarms for CPU, status check, API 5xx, RD
 | #     | Your answer                                                        | Applied                                                                                                    |
 | ----- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
 | M1    | Keep the phone field in the sign-up form                           | Optional, encrypted field kept; diagram v11, schema comment, template US-01 (section 10)                   |
-| M2    | Default                                                            | 100 per account, 3 accounts to begin                                                                       |
+| M2    | Default                                                            | 100 split 70 general and 30 security for the account                                                                       |
 | M3    | Default                                                            | 20/day per organizer, 50 per event (step 36)                                                               |
 | M4    | Lock per note; owner can take over; viewer occupies like an editor | `note_locks`, `acquire_note_lock`, `take_over_note_lock`; Website, Page States, Flows 9 and DB pages |
 | M5    | Default                                                            | TipTap with Markdown, `==highlight==`                                                                    |
@@ -414,9 +414,9 @@ Owners follow the template: P = backend and AWS, J = frontend, database and test
 26. [J] Build tag add/remove from the 12 seeded tags (no duplicates, sorted A-Z) and the note search bar (prefix search uses `notes_name_idx`).
 
 **E. Events, invites, reminders (weeks 5-6)**
-27. ~~[P] Build event CRUD: `ev_duration_min` up to 43200, timezone from user settings, tags; the trigger fills `ev_end_at`.~~
+27. ~~[P] a.Build event CRUD: `ev_duration_min` up to 43200, timezone from user settings, tags; the trigger fills `ev_end_at`. b.workspace tag endpoints PUT and DELETE~~
 28. [J] Build the calendar (Day/Week/Month, overlap layout, multi-day bars, concluded events in greyscale).
-29. [P] On event create or edit upsert two `reminder_jobs` rows (`lead`, `start`); on trash cancel them; on restore re-create them.
+29. ~~[P] On event create or edit upsert two `reminder_jobs` rows (`lead`, `start`); on trash cancel them; on restore re-create them.~~
 30. [P] Build the scheduler: every 60 s, in one transaction, `SELECT ... FROM reminder_jobs WHERE rj_status='pending' AND rj_fire_at <= now() FOR UPDATE SKIP LOCKED`; insert one `email_outbox` row per recipient with key `reminder:<event>:<kind>:<user>`.
 31. ~~[P] Build the outbox worker: take pending rows by `eo_priority`, call `pick_mail_account(eo_purpose)`, send with that account's app password, record `eo_mail_account_id`, `eo_sent_at`, `eo_provider_msg_id`; if the function returns NULL leave the row pending; on a hard Gmail refusal set `ma_exhausted_until`.~~
 32. [P] Build invite creation: random 256-bit token, store its SHA-256 in `ei_token_hash`, `ei_invitee_email` lower-cased, `ei_expires_at` = least of event end and 30 days.
