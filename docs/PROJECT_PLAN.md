@@ -414,7 +414,7 @@ Owners follow the template: P = backend and AWS, J = frontend, database and test
 26. [J] Build tag add/remove from the 12 seeded tags (no duplicates, sorted A-Z) and the note search bar (prefix search uses `notes_name_idx`).
 
 **E. Events, invites, reminders (weeks 5-6)**
-27. [P] Build event CRUD: `ev_duration_min` up to 43200, timezone from user settings, tags; the trigger fills `ev_end_at`.
+27. ~~[P] Build event CRUD: `ev_duration_min` up to 43200, timezone from user settings, tags; the trigger fills `ev_end_at`.~~
 28. [J] Build the calendar (Day/Week/Month, overlap layout, multi-day bars, concluded events in greyscale).
 29. [P] On event create or edit upsert two `reminder_jobs` rows (`lead`, `start`); on trash cancel them; on restore re-create them.
 30. [P] Build the scheduler: every 60 s, in one transaction, `SELECT ... FROM reminder_jobs WHERE rj_status='pending' AND rj_fire_at <= now() FOR UPDATE SKIP LOCKED`; insert one `email_outbox` row per recipient with key `reminder:<event>:<kind>:<user>`.
