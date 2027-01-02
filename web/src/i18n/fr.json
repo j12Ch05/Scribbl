@@ -1,0 +1,112 @@
+{
+  "app": {
+    "loading": "Chargement…"
+  },
+  "nav": {
+    "profile": "Profil",
+    "settings": "Paramètres",
+    "logout": "Se déconnecter"
+  },
+  "field": {
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "email": "E-mail",
+    "birthDate": "Date de naissance",
+    "handle": "Nom affiché",
+    "password": "Mot de passe",
+    "newPassword": "Nouveau mot de passe",
+    "phone": "Téléphone (facultatif)",
+    "address": "Adresse (facultatif)",
+    "code": "Code reçu par e-mail",
+    "tos": "J’accepte les conditions d’utilisation"
+  },
+  "hint": {
+    "password": "8 à 128 caractères avec une minuscule, une majuscule, un chiffre et un symbole."
+  },
+  "signup": {
+    "title": "Créez votre compte",
+    "submit": "Créer le compte",
+    "invited": "Invité par e-mail ? Inscrivez-vous avec exactement cette adresse.",
+    "haveAccount": "J’ai déjà un compte"
+  },
+  "signin": {
+    "title": "Se connecter",
+    "submit": "Se connecter",
+    "create": "Créer un compte",
+    "forgot": "Mot de passe oublié ? Réinitialisez-le"
+  },
+  "checkEmail": {
+    "title": "Consultez vos e-mails",
+    "body": "Si les informations sont valides, nous vous avons envoyé un lien de confirmation."
+  },
+  "verify": {
+    "title": "Confirmez votre e-mail",
+    "submit": "Confirmer mon e-mail",
+    "done": "E-mail vérifié.",
+    "bad": "Ce lien a expiré ou a déjà été utilisé.",
+    "signInToResend": "Connectez-vous pour recevoir un nouveau lien."
+  },
+  "banner": {
+    "text": "Confirmez votre e-mail.",
+    "resend": "Renvoyer",
+    "sent": "Envoyé."
+  },
+  "forgot": {
+    "title": "Réinitialiser le mot de passe",
+    "submit": "Envoyer le code"
+  },
+  "reset": {
+    "title": "Saisissez votre code",
+    "submit": "Changer le mot de passe",
+    "sent": "Si un compte existe, nous avons envoyé un code.",
+    "again": "Envoyer un nouveau code",
+    "done": "Mot de passe changé. Connectez-vous avec le nouveau."
+  },
+  "elsewhere": {
+    "title": "Déconnecté ailleurs",
+    "body": "Votre compte a été connecté sur un autre appareil.",
+    "action": "Se reconnecter"
+  },
+  "error": {
+    "title": "Une erreur est survenue",
+    "home": "Retour à l’accueil",
+    "retry": "Réessayer"
+  },
+  "errors": {
+    "INVALID_CREDENTIALS": "E-mail ou mot de passe incorrect.",
+    "RECAPTCHA_FAILED": "Vérification impossible. Réessayez.",
+    "RECAPTCHA_UNAVAILABLE": "Temporairement indisponible. Réessayez dans quelques minutes.",
+    "TOO_MANY_REQUESTS": "Trop de tentatives. Réessayez plus tard.",
+    "INVALID_OR_EXPIRED_CODE": "Ce code ne fonctionne pas. Vérifiez-le ou demandez-en un nouveau.",
+    "RESEND_TOO_SOON": "Attendez quelques minutes avant de renvoyer.",
+    "RESEND_LIMIT": "Limite atteinte. Réessayez plus tard.",
+    "PASSWORD_TOO_WEAK": "Ce mot de passe est trop faible.",
+    "UNKNOWN": "Une erreur est survenue. Vérifiez les champs et réessayez."
+  },
+  "settings": {
+    "title": "Paramètres",
+    "save": "Enregistrer",
+    "saved": "Enregistré.",
+    "theme": "Thème",
+    "light": "Clair",
+    "dark": "Sombre",
+    "language": "Langue",
+    "font": "Police",
+    "fontSystem": "Système",
+    "fontSerif": "Avec empattement",
+    "accent": "Couleur d’accent",
+    "time24h": "Format 24 heures",
+    "dateFormat": "Ordre de la date",
+    "monthNumeric": "Mois en chiffres",
+    "weekStart": "La semaine commence le",
+    "timezone": "Fuseau horaire",
+    "highContrast": "Contraste élevé",
+    "largeText": "Grand texte",
+    "reducedMotion": "Réduire les animations"
+  },
+  "profile": {
+    "title": "Profil",
+    "mock": "Aperçu seulement. Les changements ne sont pas encore enregistrés.",
+    "save": "Enregistrer (pas encore relié)"
+  }
+}

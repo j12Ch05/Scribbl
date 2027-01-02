@@ -1,0 +1,3 @@
+export const primary = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2.5 rounded-lg bg-olive px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#2d4024] disabled:cursor-not-allowed disabled:bg-[#687462] dark:text-[#202a1b] dark:hover:bg-[#d0e9c0] dark:disabled:bg-[#a6b89b]'
+export const textLink = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 text-sm font-bold text-olive underline-offset-4 hover:underline'
+export const notice = 'rounded-lg bg-[#eef0e6] p-3 text-sm leading-6 text-olive dark:bg-[#323f2d]'
