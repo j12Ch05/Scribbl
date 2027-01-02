@@ -1,3 +1,6 @@
+import { isReminderPayload, renderReminder } from './reminder-template';
+import type { ReminderPayload } from './reminder-template';
+
 export type Rendered = { subject: string; text: string; html: string };
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -76,6 +79,21 @@ export function render(
           `<p style="font-size:26px;letter-spacing:3px;font-family:Consolas,Menlo,monospace;margin:16px 0"><strong>${esc(shown)}</strong></p>` +
           `<p style="font-size:13px">It works for 15 minutes and allows 3 attempts. If you did not ask for a reset, ignore this message: your password has not changed.</p>`,
       ),
+    };
+  }
+
+  if (type === 'reminder') {
+    if (!isReminderPayload(payload)) return null;
+    // same rule as the verify link: only http(s) links reach the email
+    const p: ReminderPayload = {
+      ...payload,
+      appUrl: safeUrl(payload.appUrl) ?? '',
+    };
+    const m = renderReminder(p);
+    return {
+      subject: m.subject,
+      text: m.text,
+      html: wrap('Event reminder', m.html),
     };
   }
 
