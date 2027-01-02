@@ -221,7 +221,7 @@ A TCP acknowledgement only proves the next machine received bytes; it says nothi
 
 - creating or editing an event writes 2 `reminder_jobs` rows (X, start);
 - a scheduler ticks every 60 s and takes due jobs with `FOR UPDATE SKIP LOCKED`;
-- it inserts one `email_outbox` row per recipient with a unique idempotency key such as `reminder:<event>:lead:<user>`, so a duplicate insert fails;
+- it inserts one `email_outbox` row per recipient with a unique idempotency key such as `reminder:<event>:<kind>:<fire time epoch s>:<user>`, so a duplicate insert fails;
 - a worker sends outbox rows by priority, choosing a Gmail account of the right purpose that is under its daily limit, and records which account sent it;
 - after a restart anything still `pending` and overdue is picked up.
 
@@ -417,12 +417,12 @@ Owners follow the template: P = backend and AWS, J = frontend, database and test
 27. ~~[P] a.Build event CRUD: `ev_duration_min` up to 43200, timezone from user settings, tags; the trigger fills `ev_end_at`. b.workspace tag endpoints PUT and DELETE~~
 28. [J] Build the calendar (Day/Week/Month, overlap layout, multi-day bars, concluded events in greyscale).
 29. ~~[P] On event create or edit upsert two `reminder_jobs` rows (`lead`, `start`); on trash cancel them; on restore re-create them.~~
-30. [P] Build the scheduler: every 60 s, in one transaction, `SELECT ... FROM reminder_jobs WHERE rj_status='pending' AND rj_fire_at <= now() FOR UPDATE SKIP LOCKED`; insert one `email_outbox` row per recipient with key `reminder:<event>:<kind>:<user>`.
+30. ~~[P] Build the scheduler: every 30 s, in one transaction, `SELECT ... FROM reminder_jobs WHERE rj_status='pending' AND rj_fire_at <= now() FOR UPDATE SKIP LOCKED`; insert one `email_outbox` row per recipient with key `reminder:<event>:<kind>:<fire time epoch s>:<user>`, late jobs are cancelled, and a failed job retries after 5 minutes.~~
 31. ~~[P] Build the outbox worker: take pending rows by `eo_priority`, call `pick_mail_account(eo_purpose)`, send with that account's app password, record `eo_mail_account_id`, `eo_sent_at`, `eo_provider_msg_id`; if the function returns NULL leave the row pending; on a hard Gmail refusal set `ma_exhausted_until`.~~
 32. [P] Build invite creation: random 256-bit token, store its SHA-256 in `ei_token_hash`, `ei_invitee_email` lower-cased, `ei_expires_at` = least of event end and 30 days.
 33. [P] Build invite redeem with the atomic UPDATE from `schema.sql` through `$queryRaw`, then the subscription insert in the same transaction after `SELECT ... FOR UPDATE` on the event and the 1000 cap check; a wrong account gets a message and the link stays valid.
 34. [J] Build the Event page, Invite popup (no copy-link), Invite page and the subscribe/unsubscribe flow.
-35. [P] Add the Nodemailer templates (verification, OTP, invite, reminder, event edited/cancelled) with `eo_priority` 1, 1, 3, 5, 3.
+35. [P] Add the Nodemailer templates (verification[done], OTP[done], invite, reminder[done], event edited/cancelled) with `eo_priority` 1, 1, 3, 5, 3.
 36. [P] Enforce the invite quota before insert: count rows in `event_invites` by `ei_created_by` over the last 24 h (limit 20) and by `ev_id` (limit 50); reply neutrally when over the limit.
 
 **F. Sharing, trash, locks (week 7)**
