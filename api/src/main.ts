@@ -15,6 +15,7 @@ async function bootstrap() {
       transform: true,
     }),
   );
+  app.useBodyParser('json', { limit: '4mb' });
   app.set('trust proxy', 2);
 
   await app.listen(process.env.PORT ?? 3000);

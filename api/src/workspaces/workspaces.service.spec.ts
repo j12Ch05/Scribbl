@@ -86,6 +86,7 @@ describe('WorkspacesService', () => {
       'id',
       'name',
       'role',
+      'tags',
       'updatedAt',
     ]);
   });

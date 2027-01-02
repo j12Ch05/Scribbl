@@ -11,6 +11,10 @@ import { RecaptchaModule } from './common/recaptcha/recaptcha.module';
 import { AuthModule } from './auth/auth.module';
 import { MailModule } from './mail/mail.module';
 import { WorkspacesModule } from './workspaces/workspaces.module';
+import { NotesModule } from './notes/notes.module';
+import { TagsModule } from './tags/tags.module';
+import { EventsModule } from './events/events.module';
+import { RemindersModule } from './reminders/reminders.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -21,6 +25,10 @@ import { WorkspacesModule } from './workspaces/workspaces.module';
     AuthModule,
     MailModule,
     WorkspacesModule,
+    NotesModule,
+    TagsModule,
+    EventsModule,
+    RemindersModule,
   ],
   controllers: [AppController, HealthController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],

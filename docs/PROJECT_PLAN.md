@@ -45,7 +45,7 @@ Scribbl Week lets people write notes, schedule events, and get email reminders. 
 | Stack             | React.js, NestJS (REST, versioned `/api/v1`), PostgreSQL 16 on RDS, **Prisma ORM** (Client + Migrate)                                                                                                                                               |
 | Data access       | Prisma Client for normal queries; `$queryRaw` for locks, invite redeem, `FOR UPDATE`, `SKIP LOCKED`, Gmail account choice. `schema.sql` is the source of truth for the database (4.8)                                                               |
 | Hosting           | S3 + CloudFront (web, default `*.cloudfront.net` name), EC2 single instance (API), RDS free-tier instance, no load balancer. **3 buckets**: web, API releases, notes                                                                                |
-| Email             | Gmail SMTP (app passwords) through a **pool of dedicated accounts** by purpose: security, reminder, invite (v1 stop-gap, N-1). Resend and SMS are cut                                                                                                 |
+| Email             | Gmail SMTP (app passwords) through a dedicated Gmail account (v1 stop-gap, N-1). Resend and SMS are cut                                                                                                 |
 | IDs               | UUIDs                                                                                                                                                                                                                                                       |
 | Auth              | argon2id/bcrypt; JWT in httpOnly cookies; access 30 min, refresh 60 days; **one active session per user**, newest sign-in wins (C-1, N-8)                                                                                                             |
 | Password rules    | 8+ chars, at least one upper, lower, digit, symbol                                                                                                                                                                                                          |
@@ -66,7 +66,7 @@ Scribbl Week lets people write notes, schedule events, and get email reminders. 
 | Sign-up form      | name, surname, email, **phone (optional, encrypted)**, address, password, birth date, handle, TOS, CAPTCHA (M1)                                                                                                                                       |
 | Invite limits     | verified organizers only; 20 invites a day per organizer, 50 per event (M3)                                                                                                                                                                                 |
 | reCAPTCHA failure | if the check is unreachable or over quota: block sign up, allow sign in (lockout still applies) (M7)                                                                                                                                                        |
-| Gmail pool        | 1 security + 1 reminder + 1 invite account to begin; `ma_daily_limit` 100 each, raised later (M2)                                                                                                                                                         |
+| Gmail pool        | 1 account; `ma_daily_limit` 100, 30 for security only and 70 for non security, raised later (M2)                                                                                                                                                         |
 | Suspension        | at 3 months of AWS usage; export data outside AWS first (M10, step 49)                                                                                                                                                                                      |
 | Tags              | the 12 seeded tags only (M9); one tag appears at most once per workspace or event; jsonb `{name, color, description}`                                                                                                                                     |
 | Accessibility     | WCAG 2.1 AA baseline + toggles: high contrast, large text, reduced motion                                                                                                                                                                                   |
@@ -221,7 +221,7 @@ A TCP acknowledgement only proves the next machine received bytes; it says nothi
 
 - creating or editing an event writes 2 `reminder_jobs` rows (X, start);
 - a scheduler ticks every 60 s and takes due jobs with `FOR UPDATE SKIP LOCKED`;
-- it inserts one `email_outbox` row per recipient with a unique idempotency key such as `reminder:<event>:lead:<user>`, so a duplicate insert fails;
+- it inserts one `email_outbox` row per recipient with a unique idempotency key such as `reminder:<event>:<kind>:<fire time epoch s>:<user>`, so a duplicate insert fails;
 - a worker sends outbox rows by priority, choosing a Gmail account of the right purpose that is under its daily limit, and records which account sent it;
 - after a restart anything still `pending` and overdue is picked up.
 
@@ -359,7 +359,7 @@ CloudWatch logs (14-day retention) and alarms for CPU, status check, API 5xx, RD
 | #     | Your answer                                                        | Applied                                                                                                    |
 | ----- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
 | M1    | Keep the phone field in the sign-up form                           | Optional, encrypted field kept; diagram v11, schema comment, template US-01 (section 10)                   |
-| M2    | Default                                                            | 100 per account, 3 accounts to begin                                                                       |
+| M2    | Default                                                            | 100 split 70 general and 30 security for the account                                                                       |
 | M3    | Default                                                            | 20/day per organizer, 50 per event (step 36)                                                               |
 | M4    | Lock per note; owner can take over; viewer occupies like an editor | `note_locks`, `acquire_note_lock`, `take_over_note_lock`; Website, Page States, Flows 9 and DB pages |
 | M5    | Default                                                            | TipTap with Markdown, `==highlight==`                                                                    |
@@ -393,11 +393,11 @@ Owners follow the template: P = backend and AWS, J = frontend, database and test
 
 **B. AWS, Gmail and CAPTCHA (week 0-1)**
 11. ~~[P] Create the AWS account; record [AWS account creation date] and [AWS account creation date + 3 months] in `NOTES.md` and in both teammates' calendars; create three budget alerts on gross usage ($25, $50, $80) and one $1 actual-charges alert.~~
-12. ~~[J] Create three dedicated Gmail accounts (security, reminder, invite) with 2-Step Verification; store each app password in [Secrets Manager or Parameter Store path]; insert three `mail_accounts` rows with `ma_daily_limit` 100.~~
+12. ~~[J] Create one Gmail account with 2-Step Verification; store app password in [Secrets Manager or Parameter Store path]; insert one `mail_account` row with `ma_daily_limit` 100.~~
 13. ~~[P] Create the three S3 buckets (web, artifacts, notes with versioning off), the CloudFront distribution (default name, secret origin header), EC2 (nginx, systemd service), RDS private, and the security groups exactly as on the Architecture page.~~
 14. ~~[P] Write the deploy script on EC2: pull the release bundle, run `npx prisma migrate deploy`, restart the API; run it once from CI to deploy a hello-world.~~
 15. ~~[P] Create the reCAPTCHA key with the `*.cloudfront.net` hostname; test one assessment; implement policy M7 (block sign up, allow sign in when unreachable).~~
-16. ~~[J] Send one test email through each Gmail account with Nodemailer on port 587 and check spam placement.~~
+16. ~~[J] Send one test email through the Gmail account with Nodemailer on port 587 and check spam placement.~~
 
 **C. Auth and settings (weeks 1-2)**
 17. ~~[P] Build sign up: phone optional, TOS version stored, duplicate email gives the neutral reply, argon2id hash in `us_password_hash`, PII through `CryptoService`.~~
@@ -408,21 +408,21 @@ Owners follow the template: P = backend and AWS, J = frontend, database and test
 
 **D. Workspaces and notes (weeks 3-4)**
 22. ~~[P] Build workspace CRUD with the 999 cap counted inside the create transaction; soft delete sets `w_deleted_at` (the trigger fills `w_purge_after`).~~
-23. [P] Build note CRUD: encrypt the `.md` file, write it to the notes bucket, store `n_s3_key` and `n_size_bytes`; reject files of 2 MB or more; the 9999 cap is counted inside the create transaction.
-24. [P] Implement stale-save rejection with `updateMany({ where: { id, version } })`; return a conflict when `count` is 0.
+23. ~~[P] Build note CRUD: encrypt the `.md` file, write it to the notes bucket, store `n_s3_key` and `n_size_bytes`; reject files of 2 MB or more; the 9999 cap is counted inside the create transaction.~~
+24. ~~[P] Implement stale-save rejection with `updateMany({ where: { id, version } })`; return a conflict when `count` is 0.~~
 25. [J] Build the Workspace and Note pages with the TipTap Markdown editor (`==highlight==`, sanitized with DOMPurify), autosave after 10 s idle, Save/Discard/Stay prompt and local draft recovery.
 26. [J] Build tag add/remove from the 12 seeded tags (no duplicates, sorted A-Z) and the note search bar (prefix search uses `notes_name_idx`).
 
 **E. Events, invites, reminders (weeks 5-6)**
-27. [P] Build event CRUD: `ev_duration_min` up to 43200, timezone from user settings, tags; the trigger fills `ev_end_at`.
+27. ~~[P] a.Build event CRUD: `ev_duration_min` up to 43200, timezone from user settings, tags; the trigger fills `ev_end_at`. b.workspace tag endpoints PUT and DELETE~~
 28. [J] Build the calendar (Day/Week/Month, overlap layout, multi-day bars, concluded events in greyscale).
-29. [P] On event create or edit upsert two `reminder_jobs` rows (`lead`, `start`); on trash cancel them; on restore re-create them.
-30. [P] Build the scheduler: every 60 s, in one transaction, `SELECT ... FROM reminder_jobs WHERE rj_status='pending' AND rj_fire_at <= now() FOR UPDATE SKIP LOCKED`; insert one `email_outbox` row per recipient with key `reminder:<event>:<kind>:<user>`.
+29. ~~[P] On event create or edit upsert two `reminder_jobs` rows (`lead`, `start`); on trash cancel them; on restore re-create them.~~
+30. ~~[P] Build the scheduler: every 30 s, in one transaction, `SELECT ... FROM reminder_jobs WHERE rj_status='pending' AND rj_fire_at <= now() FOR UPDATE SKIP LOCKED`; insert one `email_outbox` row per recipient with key `reminder:<event>:<kind>:<fire time epoch s>:<user>`, late jobs are cancelled, and a failed job retries after 5 minutes.~~
 31. ~~[P] Build the outbox worker: take pending rows by `eo_priority`, call `pick_mail_account(eo_purpose)`, send with that account's app password, record `eo_mail_account_id`, `eo_sent_at`, `eo_provider_msg_id`; if the function returns NULL leave the row pending; on a hard Gmail refusal set `ma_exhausted_until`.~~
 32. [P] Build invite creation: random 256-bit token, store its SHA-256 in `ei_token_hash`, `ei_invitee_email` lower-cased, `ei_expires_at` = least of event end and 30 days.
 33. [P] Build invite redeem with the atomic UPDATE from `schema.sql` through `$queryRaw`, then the subscription insert in the same transaction after `SELECT ... FOR UPDATE` on the event and the 1000 cap check; a wrong account gets a message and the link stays valid.
 34. [J] Build the Event page, Invite popup (no copy-link), Invite page and the subscribe/unsubscribe flow.
-35. [P] Add the Nodemailer templates (verification, OTP, invite, reminder, event edited/cancelled) with `eo_priority` 1, 1, 3, 5, 3.
+35. [P] Add the Nodemailer templates (verification[done], OTP[done], invite, reminder[done], event edited/cancelled) with `eo_priority` 1, 1, 3, 5, 3.
 36. [P] Enforce the invite quota before insert: count rows in `event_invites` by `ei_created_by` over the last 24 h (limit 20) and by `ev_id` (limit 50); reply neutrally when over the limit.
 
 **F. Sharing, trash, locks (week 7)**

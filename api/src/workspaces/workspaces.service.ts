@@ -4,6 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../common/prisma/prisma.service';
+import { briefTags } from '../tags/tag-brief';
+import type { TagBrief, TagRow } from '../tags/tag-brief';
 
 export const MAX_WORKSPACES = 999;
 
@@ -12,10 +14,20 @@ const SELECT = {
   name: true,
   createdAt: true,
   updatedAt: true,
+  tags: { select: { tag: { select: { id: true, name: true, data: true } } } },
 } as const;
 
-type Row = { id: string; name: string; createdAt: Date; updatedAt: Date };
-export type WorkspaceView = Row & { role: 'owner' };
+type Row = {
+  id: string;
+  name: string;
+  createdAt: Date;
+  updatedAt: Date;
+  tags?: TagRow[];
+};
+export type WorkspaceView = Omit<Row, 'tags'> & {
+  role: 'owner';
+  tags: TagBrief[];
+};
 
 /** Explicit mapping: nothing else (owner id, trash fields) can leak into a response. */
 const view = (w: Row): WorkspaceView => ({
@@ -24,6 +36,7 @@ const view = (w: Row): WorkspaceView => ({
   role: 'owner',
   createdAt: w.createdAt,
   updatedAt: w.updatedAt,
+  tags: briefTags(w.tags ?? []),
 });
 
 const notFound = () => new NotFoundException({ code: 'WORKSPACE_NOT_FOUND' });
