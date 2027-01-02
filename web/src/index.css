@@ -1,0 +1,49 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap');
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme {
+  --font-sans: 'DM Sans', sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --color-paper: #faf9f4;
+  --color-ink: #23281e;
+  --color-muted: #53584c;
+  --color-olive: #3e5133;
+  --color-line: #e2e3d8;
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  html[data-theme='dark'] {
+    color-scheme: dark;
+    --color-paper: #191d17;
+    --color-ink: #f1f2e8;
+    --color-muted: #c0c8b6;
+    --color-olive: #bedaab;
+    --color-line: #3a4435;
+  }
+  html[data-contrast='high'] { --color-paper: #fff; --color-ink: #000; --color-muted: #000; --color-line: #000; }
+  html[data-theme='dark'][data-contrast='high'] { --color-paper: #000; --color-ink: #fff; --color-muted: #fff; --color-line: #fff; }
+  html[data-text='large'] { font-size: 125%; }
+  html[data-font='serif'] body { font-family: Georgia, serif; }
+  html[data-motion='reduced'] * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  body { @apply bg-paper text-ink font-sans; }
+  :where(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+}
+
+/* Settings and Profile have no Figma screens yet */
+@layer components {
+  .app-page { @apply mx-auto w-full max-w-[470px] flex-1 px-5 py-9; }
+  .app-page h1 { @apply font-display text-3xl font-semibold; }
+  .app-page form { @apply flex flex-col gap-4; }
+  .app-page .field { @apply flex flex-col gap-1 text-sm font-bold; }
+  .app-page select { @apply border-line bg-paper min-h-11 rounded-lg border px-3 font-normal; }
+  .app-page button[disabled] { @apply opacity-60; }
+  .app-page form > button { @apply border-olive min-h-11 rounded-lg border-2 font-bold; }
+  .app-page input[type='checkbox'] { accent-color: var(--accent, #3e5133); }
+  .banner { border-inline-start: 4px solid var(--accent, #3e5133); @apply px-4 py-2; }
+}

@@ -1,0 +1,112 @@
+{
+  "app": {
+    "loading": "Loading…"
+  },
+  "nav": {
+    "profile": "Profile",
+    "settings": "Settings",
+    "logout": "Sign out"
+  },
+  "field": {
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email",
+    "birthDate": "Date of birth",
+    "handle": "Display name",
+    "password": "Password",
+    "newPassword": "New password",
+    "phone": "Phone (optional)",
+    "address": "Address (optional)",
+    "code": "Code from the email",
+    "tos": "I accept the terms of service"
+  },
+  "hint": {
+    "password": "8 to 128 characters with a lower-case letter, an upper-case letter, a digit and a symbol."
+  },
+  "signup": {
+    "title": "Create your account",
+    "submit": "Create account",
+    "invited": "Invited by email? Sign up with exactly that address.",
+    "haveAccount": "I already have an account"
+  },
+  "signin": {
+    "title": "Sign in",
+    "submit": "Sign in",
+    "create": "Create an account",
+    "forgot": "Forgot your password? Reset it"
+  },
+  "checkEmail": {
+    "title": "Check your email",
+    "body": "If the details are valid, we sent you a link to confirm your account."
+  },
+  "verify": {
+    "title": "Confirm your email",
+    "submit": "Confirm my email",
+    "done": "Email verified.",
+    "bad": "This link has expired or was already used.",
+    "signInToResend": "Sign in to get a new link."
+  },
+  "banner": {
+    "text": "Confirm your email.",
+    "resend": "Resend",
+    "sent": "Sent."
+  },
+  "forgot": {
+    "title": "Reset your password",
+    "submit": "Send code"
+  },
+  "reset": {
+    "title": "Enter your code",
+    "submit": "Change password",
+    "sent": "If an account exists, we sent a code.",
+    "again": "Send a new code",
+    "done": "Password changed. Sign in with the new one."
+  },
+  "elsewhere": {
+    "title": "Signed out elsewhere",
+    "body": "Your account was signed in on another device.",
+    "action": "Sign in again"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "home": "Go to the start page",
+    "retry": "Try again"
+  },
+  "errors": {
+    "INVALID_CREDENTIALS": "Email or password is not correct.",
+    "RECAPTCHA_FAILED": "We could not verify you. Try again.",
+    "RECAPTCHA_UNAVAILABLE": "Temporarily unavailable. Try again in a few minutes.",
+    "TOO_MANY_REQUESTS": "Too many attempts. Try again later.",
+    "INVALID_OR_EXPIRED_CODE": "That code did not work. Check it or send a new one.",
+    "RESEND_TOO_SOON": "Wait a couple of minutes before sending again.",
+    "RESEND_LIMIT": "Limit reached. Try again later.",
+    "PASSWORD_TOO_WEAK": "That password is too weak.",
+    "UNKNOWN": "Something went wrong. Check the fields and try again."
+  },
+  "settings": {
+    "title": "Settings",
+    "save": "Save settings",
+    "saved": "Saved.",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "language": "Language",
+    "font": "Font",
+    "fontSystem": "System",
+    "fontSerif": "Serif",
+    "accent": "Accent color",
+    "time24h": "24-hour time",
+    "dateFormat": "Date order",
+    "monthNumeric": "Show months as numbers",
+    "weekStart": "Week starts on",
+    "timezone": "Time zone",
+    "highContrast": "High contrast",
+    "largeText": "Large text",
+    "reducedMotion": "Reduce motion"
+  },
+  "profile": {
+    "title": "Profile",
+    "mock": "Preview only. Changes are not saved yet.",
+    "save": "Save (not connected yet)"
+  }
+}

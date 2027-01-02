@@ -51,18 +51,19 @@ jobs:
           cp -r dist prisma package.json package-lock.json prisma7.config.ts ../bundle/
           tar -czf ../${REL}.tgz -C ../bundle .
 
-      - name: Placeholder web
-        run: |
-          mkdir -p web/dist
-          echo '<!doctype html><title>Scribbl</title><h1>Scribbl is coming</h1>' > web/dist/index.html
-
-      # - name: Build web
-      #   working-directory: web
-      #   env:
-      #     VITE_RECAPTCHA_SITE_KEY: ${{ vars.RECAPTCHA_SITE_KEY }}
+      # - name: Placeholder web
       #   run: |
-      #     npm ci
-      #     npm run build
+      #     mkdir -p web/dist
+      #     echo '<!doctype html><title>Scribbl</title><h1>Scribbl is coming</h1>' > web/dist/index.html
+
+      - name: Build web
+        working-directory: web
+        env:
+          VITE_RECAPTCHA_SITE_KEY: ${{ vars.RECAPTCHA_SITE_KEY }}
+        run: |
+          npm ci
+          npm test
+          npm run build
 
       - name: Publish web
         run: |

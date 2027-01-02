@@ -403,7 +403,7 @@ Owners follow the template: P = backend and AWS, J = frontend, database and test
 17. ~~[P] Build sign up: phone optional, TOS version stored, duplicate email gives the neutral reply, argon2id hash in `us_password_hash`, PII through `CryptoService`.~~
 18. ~~[P] Build sign in: lockout counter (`us_failed_logins`, `us_locked_until` after 10), then one `prisma.$transaction` that revokes the old session (`replaced_by_new_login`) and creates the new one; retry once on `P2002`; the JWT carries `sid`; a guard loads the session row on every request.~~
 19. ~~[P] Build refresh with a 10-second grace for the previous token, logout, `/auth/logout-others`, and email verification and OTP flows with the 15 min, 3 attempts, 2 min resend, 20/h limits.~~
-20. [J] Build the Sign in, Sign up (with phone field), error and "Signed out elsewhere" pages from the Website and Page States diagrams; add the i18n skeleton (en first, fr next).
+~~20. [J] Build the Sign in, Sign up (with phone field), error and "Signed out elsewhere" pages from the Website and Page States diagrams; add the i18n skeleton (en first, fr next).~~
 21. [J] Build Profile and Settings pages (US-06, US-20) and the user-settings endpoints.
 
 **D. Workspaces and notes (weeks 3-4)**
